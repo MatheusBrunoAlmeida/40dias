@@ -20,4 +20,13 @@ jobs:
         run: |
           today=$(date +%F)
           if [[ "$today" > "2027-01-28" ]]; then exit 0; fi
-          curl --fail --silent --show-error --max-time 20 --retry 2 --request POST 'https://quarenta-dias-com-jesus.matheusbrunoalmeida.chatgpt.site/api/clock'
+          for batch in {1..100}; do
+            status=$(curl --fail --silent --show-error --max-time 20 --retry 2 --request POST --output /dev/null --write-out '%{http_code}' 'https://quarenta-dias-com-jesus.matheusbrunoalmeida.chatgpt.site/api/clock')
+            case "$status" in
+              204) exit 0 ;;
+              202) continue ;;
+              *) echo "Resposta inesperada $status" >&2; exit 1 ;;
+            esac
+          done
+          echo 'Ainda há lembretes pendentes para o próximo ciclo.' >&2
+          exit 1
